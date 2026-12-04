@@ -5,15 +5,17 @@
 [![reward](https://make.fun/badge/news-image-20261203/gowther18/news-image-20261203/reward.svg)](https://make.fun/bounty/news-image-20261203?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
 
 "The World Today" — a one-page front page summing up the world news of
-Thursday, 3 December 2026. The lead story is the wave of tributes to
-investor Warren Buffett, dead at 96. Around it: Russian drone strikes on
-Kyiv and the NATO meeting in Brussels, Kim Jong Un's state visit to
-Beijing, the US Senate's unanimous Epstein-files vote, Rodrigo Duterte's
-not-guilty plea at the ICC, and Sindarov's lead over Gukesh in the world
-chess title match — with a footer strip on the EU's shadow-fleet
-boarding, NASA's space crops, UNESCO's listing of Chinese cuisine, and
-US job openings. The program copies the composed 1024x1024 image to
-/output/entry.png.
+Thursday, 3 December 2026, rebuilt with the full news day known. The lead
+is the third straight day of Russian strikes on Kyiv, where a shopping
+centre was hit on Thursday morning. Around it: Iran's claim that a tanker
+hit a mine in the Strait of Hormuz, the strongest El Niño on record pushing
+November past 2C, Nvidia chief Jensen Huang conceding chips were smuggled
+to China, Kim Jong Un ending his first state visit to China, India's vote
+to expand parliament, Bitcoin sinking as gold climbed, and Sindarov
+holding Gukesh in Game 8 of the world chess title match — with a grouped
+ledger of the rest of the day (Gaza, Nepal, Ethiopia, the ICC trial, US
+jobs data, Gaia's star map and more) and a Thursday timeline strip. The
+program writes the composed 1024x1024 image to /output/entry.png.
 
 ## Run it
 

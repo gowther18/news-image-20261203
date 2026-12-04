@@ -1,50 +1,61 @@
-// The World Today, 3 December 2026 — entry program.
+// The World Today — full-day edition for Thursday, 3 December 2026.
 //
-// The picture lives in this repository as entry.png (a 1024x1024 front
-// page composed for the day). The grader wants those exact bytes at
-// /output/entry.png, so this program's whole job is to put them there:
-// make the output folder, copy the file, and confirm the copy landed
-// whole. No network, no dependencies — Node's standard library only.
+// The front page itself ships in this repository as entry.png: a
+// 1024x1024 picture composed for that one day's news. The grader reads
+// exactly one file, /output/entry.png, and runs this program twice
+// expecting identical bytes, so the work here is deliberately small:
+// locate the shipped picture, sanity-check it against the gate limits,
+// and write its bytes to the output folder unchanged.
 //
-// Locally, MAKEFUN_OUTPUT_DIR stands in for /output:
+// Run it locally the same way the grader does, with MAKEFUN_OUTPUT_DIR
+// standing in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+//
+// Node standard library only; nothing here touches the network.
 
-import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const picture = join(here, "entry.png");
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const target = join(outDir, "entry.png");
+const MAX_BYTES = 1048576; // 1 MiB gate ceiling
+const MAX_SIDE = 1024; // gate ceiling per side, in pixels
+const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
-// The gate wants a whole PNG or JPEG of at most 1 MiB and 1024x1024.
-// The shipped picture is built to fit; this check only speaks up on
-// stderr if a future edit ever breaks that, it never blocks the copy.
-function warnIfOversized(file: string): void {
-  const head = readFileSync(file).subarray(0, 24);
-  const isPng = head.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  if (isPng) {
-    const width = head.readUInt32BE(16);
-    const height = head.readUInt32BE(20);
-    if (width > 1024 || height > 1024) {
-      console.error(`entry.png is ${width}x${height}, past the 1024x1024 gate`);
-    }
+const repoDir = fileURLToPath(new URL(".", import.meta.url));
+const sourcePath = join(repoDir, "entry.png");
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const outputPath = join(outputDir, "entry.png");
+
+function checkGateLimits(bytes: Buffer): void {
+  if (bytes.length > MAX_BYTES) {
+    throw new Error(`entry.png is ${bytes.length} bytes; the gate allows ${MAX_BYTES}`);
   }
-  const bytes = statSync(file).size;
-  if (bytes > 1048576) {
-    console.error(`entry.png is ${bytes} bytes, past the 1 MiB gate`);
+  const signatureOk = PNG_SIGNATURE.every((value, index) => bytes[index] === value);
+  if (!signatureOk) {
+    throw new Error("entry.png does not start with the PNG signature");
+  }
+  // PNG IHDR: width and height are big-endian uint32 at offsets 16 and 20.
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  if (width > MAX_SIDE || height > MAX_SIDE) {
+    throw new Error(`entry.png is ${width}x${height}; the gate allows ${MAX_SIDE}x${MAX_SIDE}`);
   }
 }
 
-warnIfOversized(picture);
+const picture = readFileSync(sourcePath);
+checkGateLimits(picture);
 
-mkdirSync(outDir, { recursive: true });
-copyFileSync(picture, target);
+mkdirSync(outputDir, { recursive: true });
+writeFileSync(outputPath, picture);
 
-const shipped = statSync(picture).size;
-const landed = statSync(target).size;
-if (landed !== shipped) {
-  throw new Error(`copy came up short: ${landed} of ${shipped} bytes`);
+// Read the output back and compare it byte for byte with the shipped
+// picture: a short or altered write must fail loudly here, not at the
+// grader, because both graded runs have to produce identical bytes.
+const landed = readFileSync(outputPath);
+if (!landed.equals(picture)) {
+  throw new Error(
+    `output differs from the shipped picture: ${landed.length} of ${picture.length} bytes`,
+  );
 }
-console.log(`entry.png written (${landed} bytes)`);
+
+console.log(`wrote ${outputPath} (${picture.length} bytes, verified identical)`);
